@@ -23,7 +23,7 @@ const generateId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 9)
 const WELCOME_MESSAGE: ChatMessage = {
     id: 'welcome',
     role: 'assistant',
-    content: `👋 Hi! I'm your **MetS Health Assistant**. I can help you with:\n\n- **Assessment** — Guide you through the health check\n- **Results** — Explain your risk scores and what they mean\n- **Recommendations** — Diet, exercise, and yoga suggestions\n- **News** — Latest metabolic syndrome research & articles\n- **General Health** — Answer questions about MetS\n\nHow can I help you today?`,
+    content: `👋 Hi! I'm **Vita**, your health assistant. I can help you with:\n\n- **Assessment** — Guide you through the health check\n- **Results** — Explain your risk scores and what they mean\n- **Recommendations** — Diet, exercise, and yoga suggestions\n- **News** — Latest metabolic syndrome research & articles\n- **General Health** — Answer questions about MetS\n\nHow can I help you today?`,
     timestamp: new Date(),
 };
 

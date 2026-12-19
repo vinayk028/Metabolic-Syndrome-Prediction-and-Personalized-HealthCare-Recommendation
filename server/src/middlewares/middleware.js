@@ -78,6 +78,7 @@ const errorHandler = (err, _req, res, _next) => {
     res.status(statusCode).json({
         success: false,
         message,
+        ...(Array.isArray(err.problems) && { problems: err.problems }),
         ...(config.isDev && { stack: err.stack }),
     });
 };

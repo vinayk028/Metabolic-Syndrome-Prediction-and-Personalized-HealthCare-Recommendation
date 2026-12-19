@@ -90,15 +90,31 @@ const updatePassword = async (req, res) => {
     res.json({ success: true, message: 'Password updated successfully', token: generateToken(user._id) });
 };
 
+const CRITERIA_KEYS = ['high waist', 'high blood pressure', 'high glucose', 'high triglycerides', 'low HDL'];
+const CRITERION_STATES = ['met', 'not met', 'unknown'];
+
+/** Keep only the model's five criteria with a valid state; undefined when none were sent. */
+const cleanCriteria = (criteria) => {
+    if (!criteria || typeof criteria !== 'object') return undefined;
+    const clean = Object.fromEntries(
+        CRITERIA_KEYS.filter((k) => CRITERION_STATES.includes(criteria[k])).map((k) => [k, criteria[k]]));
+    return Object.keys(clean).length ? clean : undefined;
+};
+
 const saveAssessment = async (req, res) => {
-    const { probability, severity, riskLevel, recommendations, inputParameters } = req.body;
+    const { status, probability, criteria, severity, riskLevel, recommendations, inputParameters } = req.body;
     const user = await User.findById(req.user.id);
+
+    // Severity only exists once metabolic syndrome is confirmed.
+    const confirmed = status === 'meets_criteria' && typeof severity === 'number' && !!riskLevel;
 
     user.assessmentHistory.push({
         date: new Date(),
+        status,
         probability,
-        severity,
-        riskLevel,
+        criteria: cleanCriteria(criteria),
+        severity: confirmed ? severity : undefined,
+        riskLevel: confirmed ? riskLevel : undefined,
         inputParameters: inputParameters || {},
         recommendations,
     });

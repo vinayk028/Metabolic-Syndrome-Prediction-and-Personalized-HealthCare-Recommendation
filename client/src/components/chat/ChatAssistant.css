@@ -31,13 +31,35 @@
   font-size: 28px;
 }
 
+/* Closed: labelled pill ("Ask Vita") so the assistant is named, not just an icon */
+.chat-fab.chat-fab-extended.MuiFab-root {
+  width: auto;
+  height: 56px;
+  gap: 10px;
+  padding: 0 22px 0 18px;
+  border-radius: var(--vb-radius-pill);
+  text-transform: none;
+}
+
+.chat-fab.chat-fab-extended .chat-fab-icon {
+  font-size: 24px;
+}
+
+.chat-fab-label {
+  font-family: var(--vb-font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
 /* Heartbeat ring while closed */
 .chat-fab::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: 50%;
+  border-radius: inherit;
   background: rgba(var(--mui-palette-primary-mainChannel) / 0.35);
   animation: chat-fab-pulse 2.4s var(--vb-ease) infinite;
 }
@@ -463,6 +485,20 @@
 
   .chat-fab .chat-fab-icon {
     font-size: 24px;
+  }
+
+  .chat-fab.chat-fab-extended.MuiFab-root {
+    width: auto;
+    height: 48px;
+    padding: 0 18px 0 14px;
+  }
+
+  .chat-fab.chat-fab-extended .chat-fab-icon {
+    font-size: 22px;
+  }
+
+  .chat-fab-label {
+    font-size: 0.9375rem;
   }
 
   .chat-panel.MuiPaper-root {

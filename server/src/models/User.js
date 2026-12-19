@@ -71,7 +71,19 @@ const userSchema = new mongoose.Schema({
             type: Date,
             default: Date.now
         },
+        // Model status: meets_criteria | does_not_meet_criteria | higher_risk | lower_risk.
+        // Older records have none.
+        status: {
+            type: String,
+            enum: ['meets_criteria', 'does_not_meet_criteria', 'higher_risk', 'lower_risk'],
+        },
         probability: Number,
+        // The model's five criteria: "met", "not met" or "unknown". Older records have none.
+        criteria: {
+            type: Map,
+            of: { type: String, enum: ['met', 'not met', 'unknown'] },
+        },
+        // Only set when metabolic syndrome is confirmed with all three labs
         severity: Number,
         riskLevel: String,
         inputParameters: {
@@ -85,7 +97,8 @@ const userSchema = new mongoose.Schema({
             waistCircumference: Number,
             hdlCholesterol: Number,
             triglyceride: Number,
-            fpg: Number
+            fpg: Number,
+            labDate: String
         },
         recommendations: {
             dietPlan: [String],

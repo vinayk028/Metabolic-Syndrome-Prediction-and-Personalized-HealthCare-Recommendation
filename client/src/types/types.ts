@@ -4,26 +4,62 @@
 
 // ============ Patient & Assessment Types ============
 
+// Measurements start empty (null) and are never filled with defaults:
+// a blank must reach the model as "missing", not as a guessed value.
+export type Gender = 'Men' | 'Women';
+
 export interface PatientInfo {
-    age: number;
-    gender: 'Men' | 'Women';
-    fattyLiver: boolean;
-    hypertension: boolean;
-    diabetes: boolean;
-    systolicBP: number;
-    diastolicBP: number;
-    waistCircumference: number;
+    age: number | null;
+    gender: Gender | null;
+    /** Ever diagnosed — null until the patient answers yes or no */
+    fattyLiver: boolean | null;
+    hypertension: boolean | null;
+    diabetes: boolean | null;
+    systolicBP: number | null;
+    diastolicBP: number | null;
+    waistCircumference: number | null;
+    /** The patient confirms the values are real measurements, not guesses */
+    valuesConfirmed: boolean;
 }
 
+/** Fasting blood tests, in mg/dL. Any can be left blank. */
 export interface AdditionalInfo {
-    hdlCholesterol: number;
-    triglyceride: number;
-    fpg: number;
+    hdlCholesterol: number | null;
+    triglyceride: number | null;
+    fpg: number | null;
+    /** YYYY-MM-DD, required when any lab is given */
+    labDate: string | null;
+}
+
+/** The model's verdict (docs/APP_INTEGRATION.md, section 3). */
+export type MetsStatus = 'meets_criteria' | 'does_not_meet_criteria' | 'higher_risk' | 'lower_risk';
+
+export type CriterionKey = 'high waist' | 'high blood pressure' | 'high glucose' | 'high triglycerides' | 'low HDL';
+export type CriterionState = 'met' | 'not met' | 'unknown';
+
+/** One value that moves the risk most (the model leaves it out and measures the change). */
+export interface MainFactor {
+    /** The model's field label, e.g. "Waist (cm)" or "Ever diagnosed with fatty liver" */
+    factor: string;
+    effect: 'raises risk' | 'lowers risk';
+    /** Change in probability, e.g. 0.411 = 41 points */
+    change: number;
 }
 
 export interface PredictionResult {
+    status: MetsStatus;
+    /** true / false when certain, null while labs are missing */
+    hasMetabolicSyndrome: boolean | null;
+    /** The chance to display while the result is uncertain */
     probability: number;
-    hasMetabolicSyndrome: boolean;
+    /** Severity only: the step-1 percentage, ignoring labs */
+    basicProbability: number;
+    message: string;
+    criteria: Partial<Record<CriterionKey, CriterionState>>;
+    missingTests: string[];
+    mainFactors: MainFactor[];
+    warnings: string[];
+    note: string;
 }
 
 export interface SeverityResult {
@@ -38,9 +74,8 @@ export interface Recommendations {
     yogaPoses: string[];
 }
 
-export interface AssessmentResults {
-    probability: number;
-    hasMetabolicSyndrome: boolean;
+export interface AssessmentResults extends PredictionResult {
+    /** Only once metabolic syndrome is confirmed with all three labs */
     severity?: number;
     riskLevel?: string;
 }
@@ -52,17 +87,18 @@ export interface ReportData {
 }
 
 export interface AssessmentInputParameters {
-    age: number;
-    gender: string;
-    fattyLiver: boolean;
-    hypertension: boolean;
-    diabetes: boolean;
-    systolicBP: number;
-    diastolicBP: number;
-    waistCircumference: number;
-    hdlCholesterol?: number;
-    triglyceride?: number;
-    fpg?: number;
+    age: number | null;
+    gender: string | null;
+    fattyLiver: boolean | null;
+    hypertension: boolean | null;
+    diabetes: boolean | null;
+    systolicBP: number | null;
+    diastolicBP: number | null;
+    waistCircumference: number | null;
+    hdlCholesterol?: number | null;
+    triglyceride?: number | null;
+    fpg?: number | null;
+    labDate?: string | null;
 }
 
 // ============ User & Auth Types ============
@@ -86,9 +122,14 @@ export interface User {
 export interface AssessmentHistoryItem {
     _id: string;
     date: string;
+    /** Missing on assessments saved before the criteria-based model */
+    status?: MetsStatus;
     probability: number;
-    severity: number;
-    riskLevel: string;
+    /** The model's five criteria; missing on older assessments */
+    criteria?: Partial<Record<CriterionKey, CriterionState>>;
+    /** Only set when metabolic syndrome was confirmed */
+    severity?: number;
+    riskLevel?: string;
     inputParameters?: AssessmentInputParameters;
     recommendations: Recommendations;
 }

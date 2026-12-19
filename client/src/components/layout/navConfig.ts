@@ -37,6 +37,10 @@ export const PROFILE_ITEM: NavItem = {
  * Routes that render edge-to-edge (no page container). Pages listed here own
  * their own width/padding.
  */
+/** Pages without the chat assistant: sign-in / sign-up are single-task forms, and the
+ *  assistant can only answer general questions before the user is signed in. */
+export const NO_CHAT_ROUTES = ['/login', '/signup'];
+
 export const FULL_BLEED_ROUTES: string[] = ['/'];
 
 

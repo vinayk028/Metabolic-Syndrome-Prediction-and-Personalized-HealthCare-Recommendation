@@ -5,13 +5,13 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Button, CircularProgress } from '@mui/material';
+import { Alert, Button } from '@mui/material';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { useAuthStore } from '../../stores';
 import { login as loginApi } from '../../services/api';
-import { LabeledField, PasswordField } from '../../components/ui';
+import { ButtonPulse, LabeledField, PasswordField } from '../../components/ui';
 import AuthShell from './AuthShell';
 
 const Login = () => {
@@ -100,7 +100,7 @@ const Login = () => {
           endIcon={loading ? undefined : <ArrowForwardRoundedIcon />}
           className="au-submit"
         >
-          {loading ? <CircularProgress size={22} color="inherit" /> : 'Sign in'}
+          {loading ? <ButtonPulse label="Signing in…" /> : 'Sign in'}
         </Button>
       </form>
     </AuthShell>

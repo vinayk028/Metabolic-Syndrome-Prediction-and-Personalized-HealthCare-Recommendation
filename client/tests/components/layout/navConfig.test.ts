@@ -33,3 +33,10 @@ describe('isPathActive', () => {
     expect(isPathActive('/dashboards', '/dashboard')).toBe(false);
   });
 });
+
+describe('NO_CHAT_ROUTES', () => {
+  it('hides the chat assistant on sign-in and sign-up only', async () => {
+    const { NO_CHAT_ROUTES } = await import('@/components/layout/navConfig');
+    expect(NO_CHAT_ROUTES).toEqual(['/login', '/signup']);
+  });
+});

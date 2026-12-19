@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { getFactorStatus, toRiskKey } from '@/theme/factors';
 
 describe('getFactorStatus', () => {
-  it('uses gender-specific waist cut-offs', () => {
-    expect(getFactorStatus('waist', 101, 'Men')).toBe('borderline');
-    expect(getFactorStatus('waist', 102, 'Men')).toBe('elevated');
-    expect(getFactorStatus('waist', 93, 'Men')).toBe('normal');
-    expect(getFactorStatus('waist', 88, 'Women')).toBe('elevated');
+  it('uses the model’s gender-specific waist cut-offs (90 / 85 cm)', () => {
+    expect(getFactorStatus('waist', 89, 'Men')).toBe('borderline');
+    expect(getFactorStatus('waist', 90, 'Men')).toBe('elevated');
+    expect(getFactorStatus('waist', 84, 'Men')).toBe('normal');
+    expect(getFactorStatus('waist', 85, 'Women')).toBe('elevated');
     expect(getFactorStatus('waist', 80, 'Women')).toBe('borderline');
     expect(getFactorStatus('waist', 79, 'Women')).toBe('normal');
   });
@@ -20,21 +20,22 @@ describe('getFactorStatus', () => {
   });
 
   it('classifies glucose and triglycerides at their thresholds', () => {
-    expect(getFactorStatus('glucose', 89)).toBe('normal');
-    expect(getFactorStatus('glucose', 90)).toBe('borderline');
-    expect(getFactorStatus('glucose', 100)).toBe('elevated');
+    expect(getFactorStatus('glucose', 99)).toBe('normal');
+    expect(getFactorStatus('glucose', 100)).toBe('borderline');
+    expect(getFactorStatus('glucose', 109)).toBe('borderline');
+    expect(getFactorStatus('glucose', 110)).toBe('elevated');
     expect(getFactorStatus('triglycerides', 119)).toBe('normal');
     expect(getFactorStatus('triglycerides', 120)).toBe('borderline');
     expect(getFactorStatus('triglycerides', 150)).toBe('elevated');
   });
 
-  it('treats low HDL as the risk, with a higher bar for women', () => {
+  it('treats HDL below 40 mg/dL as the risk for both genders, like the model', () => {
     expect(getFactorStatus('hdl', 39, 'Men')).toBe('elevated');
-    expect(getFactorStatus('hdl', 45, 'Men')).toBe('borderline');
+    expect(getFactorStatus('hdl', 40, 'Men')).toBe('borderline');
     expect(getFactorStatus('hdl', 50, 'Men')).toBe('normal');
-    expect(getFactorStatus('hdl', 45, 'Women')).toBe('elevated');
-    expect(getFactorStatus('hdl', 55, 'Women')).toBe('borderline');
-    expect(getFactorStatus('hdl', 60, 'Women')).toBe('normal');
+    expect(getFactorStatus('hdl', 39, 'Women')).toBe('elevated');
+    expect(getFactorStatus('hdl', 45, 'Women')).toBe('borderline');
+    expect(getFactorStatus('hdl', 50, 'Women')).toBe('normal');
   });
 });
 

@@ -39,3 +39,5 @@ MetS-App/README.md
 MetS-App/SETUP.md
 
 docs/
+# Maven / Java build output
+target/

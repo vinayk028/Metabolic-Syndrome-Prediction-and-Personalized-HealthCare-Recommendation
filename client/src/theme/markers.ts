@@ -3,7 +3,8 @@
  * of the five markers, derived from the shared thresholds in theme/factors.ts.
  * Display only; the prediction itself comes from the backend.
  */
-import { getFactorStatus, STATUS_TO_RISK, type FactorStatus } from './factors';
+import { getFactorStatus, GLUCOSE_CUT, HDL_CUT, STATUS_TO_RISK, WAIST_CUT, type FactorStatus } from './factors';
+import type { CriterionKey, CriterionState } from '../types/types';
 import type { FactorKey, RiskKey } from './tokens';
 import type { RangeZone } from '../components/ui/RangeBar';
 
@@ -32,12 +33,12 @@ const rangeFor = (key: FactorKey, gender: string): { min: number; max: number; z
   const woman = gender === 'Women';
   switch (key) {
     case 'waist': {
-      const cut = woman ? 88 : 102;
+      const cut = woman ? WAIST_CUT.Women : WAIST_CUT.Men;
       return {
         min: 60,
         max: 140,
         zones: [
-          { to: cut - 8, risk: 'low' },
+          { to: cut - 5, risk: 'low' },
           { to: cut, risk: 'medium' },
           { to: 140, risk: 'high' },
         ],
@@ -58,8 +59,8 @@ const rangeFor = (key: FactorKey, gender: string): { min: number; max: number; z
         min: 60,
         max: 160,
         zones: [
-          { to: 90, risk: 'low' },
-          { to: 100, risk: 'medium' },
+          { to: 100, risk: 'low' },
+          { to: GLUCOSE_CUT, risk: 'medium' },
           { to: 160, risk: 'high' },
         ],
       };
@@ -74,7 +75,7 @@ const rangeFor = (key: FactorKey, gender: string): { min: number; max: number; z
         ],
       };
     case 'hdl': {
-      const cut = woman ? 50 : 40;
+      const cut = HDL_CUT;
       return {
         min: 20,
         max: 90,
@@ -94,19 +95,38 @@ const markerStatus = (key: FactorKey, value: number, gender: string, secondary?:
   return getFactorStatus(key, value, gender, secondary);
 };
 
+type Num = number | null | undefined;
+
 interface Inputs {
   gender: string;
-  systolicBP: number;
-  diastolicBP: number;
-  waistCircumference: number;
-  hdlCholesterol?: number;
-  triglyceride?: number;
-  fpg?: number;
+  systolicBP: Num;
+  diastolicBP: Num;
+  waistCircumference: Num;
+  hdlCholesterol?: Num;
+  triglyceride?: Num;
+  fpg?: Num;
+  /** The model's verdict per criterion. "met" wins (e.g. a past diagnosis counts). */
+  criteria?: Partial<Record<CriterionKey, CriterionState>>;
 }
+
+const CRITERION_FOR: Record<FactorKey, CriterionKey> = {
+  waist: 'high waist',
+  bloodPressure: 'high blood pressure',
+  glucose: 'high glucose',
+  triglycerides: 'high triglycerides',
+  hdl: 'low HDL',
+};
+
+/** Keep the display in line with the model: met → out of range; not met → at most borderline. */
+const applyCriterion = (status: FactorStatus, state?: CriterionState): FactorStatus => {
+  if (state === 'met') return 'elevated';
+  if (state === 'not met' && status === 'elevated') return 'borderline';
+  return status;
+};
 
 /** Rows for every marker we have a value for, in the canonical order. */
 export const buildMarkerRows = (i: Inputs): MarkerRow[] => {
-  const raw: { key: FactorKey; value?: number; display?: string; unit: string; secondary?: number }[] = [
+  const raw: { key: FactorKey; value?: Num; display?: string; unit: string; secondary?: Num }[] = [
     { key: 'waist', value: i.waistCircumference, unit: 'cm' },
     {
       key: 'bloodPressure',
@@ -121,9 +141,11 @@ export const buildMarkerRows = (i: Inputs): MarkerRow[] => {
   ];
 
   return raw.flatMap((r) => {
-    if (r.value === undefined) return [];
-    const status = markerStatus(r.key, r.value, i.gender, r.secondary);
-    if (!status) return [];
+    if (r.value === undefined || r.value === null) return [];
+    const secondary = r.secondary === null ? NaN : r.secondary;
+    const base = markerStatus(r.key, r.value, i.gender, secondary);
+    if (!base) return [];
+    const status = applyCriterion(base, i.criteria?.[CRITERION_FOR[r.key]]);
     return [
       {
         key: r.key,

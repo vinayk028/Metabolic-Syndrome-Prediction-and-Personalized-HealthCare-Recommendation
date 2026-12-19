@@ -1,8 +1,8 @@
 /**
  * RiskGauge — semicircular gauge for MetS probability (0–1).
- * Zones: low < 40 % ≤ moderate < 65 % ≤ high  (65 % matches the backend
- * METS_THRESHOLD). Pass `risk` to override the derived zone with the
- * backend's severity level.
+ * Zones: low < 40 % ≤ moderate < 65 % ≤ high (display bands only; the model's
+ * status decides the result). Pass `risk` to override the derived zone, e.g.
+ * with the model's higher / lower risk status.
  */
 import { useEffect } from 'react';
 import { Box, Typography } from '@mui/material';

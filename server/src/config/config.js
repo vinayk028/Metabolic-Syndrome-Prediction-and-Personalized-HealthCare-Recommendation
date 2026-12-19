@@ -31,10 +31,11 @@ const config = {
 
     // CORS
     // Comma-separated list in CORS_ORIGINS, e.g. "https://mets-client-production.up.railway.app".
-    // Falls back to CLIENT_URL, then to the local dev origins.
+    // Falls back to CLIENT_URL, then to the local origins: Vite dev (5173),
+    // Vite preview of the production build (4173) and the Docker client (3000).
     corsOrigins: (process.env.CORS_ORIGINS || process.env.CLIENT_URL)
         ? (process.env.CORS_ORIGINS || process.env.CLIENT_URL).split(',').map(origin => origin.trim()).filter(Boolean)
-        : ['http://localhost:5173', 'http://localhost:3000'],
+        : ['http://localhost:5173', 'http://localhost:4173', 'http://localhost:3000'],
 
     // Python Service
     pythonServiceUrl: process.env.PYTHON_SERVICE_URL || 'http://localhost:5001',

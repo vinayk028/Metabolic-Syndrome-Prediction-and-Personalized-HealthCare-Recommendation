@@ -20,6 +20,7 @@ import type {
     AssessmentHistoryItem,
     AssessmentInputParameters,
     ChatResponse,
+    MetsStatus,
 } from '../types/types';
 
 // API Base URL
@@ -89,26 +90,30 @@ export const deleteAccount = async (): Promise<AuthResponse> => {
 
 // ============ Assessment APIs ============
 
-export const predictMetabolicSyndrome = async (patientInfo: PatientInfo): Promise<PredictionResult> => {
-    const response = await api.post('/mets/predict', patientInfo);
+/** Body for /mets/predict and /mets/severity. Blanks go as null, never a default. */
+const toPatientPayload = (patientInfo: PatientInfo, additionalInfo?: AdditionalInfo) => ({
+    ...patientInfo,
+    fpg: additionalInfo?.fpg ?? null,
+    triglyceride: additionalInfo?.triglyceride ?? null,
+    hdlCholesterol: additionalInfo?.hdlCholesterol ?? null,
+    labDate: additionalInfo?.labDate ?? null,
+});
+
+/** Basics only (step 1), or basics + labs (step 2). */
+export const predictMetabolicSyndrome = async (
+    patientInfo: PatientInfo,
+    additionalInfo?: AdditionalInfo
+): Promise<PredictionResult> => {
+    const response = await api.post('/mets/predict', toPatientPayload(patientInfo, additionalInfo));
     return response.data;
 };
 
+/** The server asks the model again; severity only comes back once MetS is confirmed with all 3 labs. */
 export const calculateSeverity = async (
     patientInfo: PatientInfo,
-    additionalInfo: AdditionalInfo,
-    probability: number
+    additionalInfo: AdditionalInfo
 ): Promise<SeverityResult> => {
-    const response = await api.post('/mets/severity', {
-        gender: patientInfo.gender,
-        age: patientInfo.age,
-        systolicBP: patientInfo.systolicBP,
-        waistCircumference: patientInfo.waistCircumference,
-        fpg: additionalInfo.fpg,
-        triglyceride: additionalInfo.triglyceride,
-        hdlCholesterol: additionalInfo.hdlCholesterol,
-        probability,
-    });
+    const response = await api.post('/mets/severity', toPatientPayload(patientInfo, additionalInfo));
     return response.data;
 };
 
@@ -127,9 +132,11 @@ export const generateReport = async (reportData: ReportData): Promise<{ report: 
 };
 
 export const saveAssessment = async (data: {
+    status: MetsStatus;
     probability: number;
-    severity: number;
-    riskLevel: string;
+    criteria: PredictionResult['criteria'];
+    severity?: number;
+    riskLevel?: string;
     recommendations: Recommendations;
     inputParameters?: AssessmentInputParameters;
 }): Promise<{ success: boolean; message: string }> => {

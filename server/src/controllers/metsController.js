@@ -2,50 +2,47 @@ const metsService = require('../services/metsService');
 const recommendationsService = require('../services/recommendationsService');
 const reportService = require('../services/reportService');
 
+// Fields the Bayesian network accepts (docs/APP_INTEGRATION.md, section 2).
+// Missing values go through as null: never a default, so blanks are not read as "no" or 0.
+const PATIENT_FIELDS = [
+    'age', 'gender', 'waistCircumference', 'systolicBP', 'diastolicBP',
+    'hypertension', 'diabetes', 'fattyLiver', 'valuesConfirmed',
+    'fpg', 'triglyceride', 'hdlCholesterol', 'labDate',
+];
+
+const toPatient = (body = {}) =>
+    Object.fromEntries(PATIENT_FIELDS.map((f) => [f, body[f] === undefined || body[f] === '' ? null : body[f]]));
+
+const hasAllLabs = ({ fpg, triglyceride, hdlCholesterol }) =>
+    [fpg, triglyceride, hdlCholesterol].every((v) => v !== null && v !== undefined && v !== '');
+
 const predict = async (req, res) => {
-    const { fattyLiver, hypertension, diabetes, waistCircumference, systolicBP, diastolicBP, age, gender } = req.body;
-
-    if (age === undefined || !gender) {
-        return res.status(400).json({ error: 'age and gender are required' });
-    }
-
-    const evidence = {
-        fattyLiver: fattyLiver ? 1 : 0,
-        hypertension: hypertension ? 1 : 0,
-        diabetes: diabetes ? 1 : 0,
-        waistCircumference: parseInt(waistCircumference, 10),
-        systolicBP: parseInt(systolicBP, 10),
-        diastolicBP: parseInt(diastolicBP, 10),
-    };
-
-    const result = await metsService.predictWithBayesianNetwork(evidence);
-
-    res.json({
-        probability: result.probability,
-        hasMetabolicSyndrome: result.hasMetabolicSyndrome,
-    });
+    const result = await metsService.predictWithBayesianNetwork(toPatient(req.body));
+    res.json(result);
 };
 
 const severity = async (req, res) => {
-    const { gender, age, systolicBP, waistCircumference, fpg, triglyceride, hdlCholesterol, probability } = req.body;
-
-    if (!gender || age === undefined || !systolicBP || !waistCircumference || !fpg || !triglyceride || !hdlCholesterol || probability === undefined) {
-        return res.status(400).json({ error: 'All severity fields are required' });
+    const patient = toPatient(req.body);
+    if (!hasAllLabs(patient)) {
+        return res.status(400).json({ success: false, message: 'All three blood tests are needed for severity' });
     }
 
-    const B = metsService.calculateSeverityScore(
-        gender,
-        parseInt(age),
-        parseInt(systolicBP),
-        parseInt(waistCircumference),
-        parseInt(fpg),
-        parseInt(triglyceride),
-        parseInt(hdlCholesterol)
-    );
-    const severityValue = metsService.calculateFinalSeverity(probability, B);
-    const riskLevel = metsService.classifySeverity(severityValue);
+    // Ask the model again rather than trusting a probability sent by the browser.
+    const result = await metsService.predictWithBayesianNetwork(patient);
+    if (result.status !== 'meets_criteria') {
+        return res.status(409).json({
+            success: false,
+            message: 'Severity is only calculated once metabolic syndrome is confirmed',
+        });
+    }
 
-    res.json({ severity: severityValue, riskLevel });
+    const { gender, age, systolicBP, waistCircumference, fpg, triglyceride, hdlCholesterol } = patient;
+    const score = metsService.calculateSeverityScore(
+        gender, Number(age), Number(systolicBP), Number(waistCircumference),
+        Number(fpg), Number(triglyceride), Number(hdlCholesterol));
+    const value = metsService.calculateFinalSeverity(result.basicProbability, score);
+
+    res.json({ severity: value, riskLevel: metsService.classifySeverity(value) });
 };
 
 const recommendations = async (req, res) => {

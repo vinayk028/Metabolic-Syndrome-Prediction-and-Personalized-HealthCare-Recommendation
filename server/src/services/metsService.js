@@ -1,18 +1,19 @@
 /**
  * Metabolic Syndrome Service
- * 
+ *
  * Flow:
- *   1. predict()  → calls Python service → gets raw probability from Bayesian Network
- *                  → probability > 0.5 means has MetS
- *   2. severity() → uses cMetS_S formula → combines probability + clinical markers
- *                  → classifies into Low / Medium / High Severity
+ *   1. predict()  → calls the Python service → criteria-based Bayesian network
+ *                  → returns a status: meets_criteria, does_not_meet_criteria,
+ *                    higher_risk or lower_risk (the model decides, not a threshold here)
+ *   2. severity() → only when status is meets_criteria and all three labs are in:
+ *                  basicProbability + cMetS_S score → Low / Medium / High Severity
+ *
+ * See docs/APP_INTEGRATION.md.
  */
 
 const { config } = require('../config/config');
 
 // ==================== Constants ====================
-
-const METS_THRESHOLD = 0.65; // probability > 65% = has metabolic syndrome
 
 // cMetS_S Coefficients by gender and age group (from research paper)
 const CMETS_COEFFICIENTS = {
@@ -44,32 +45,32 @@ const getAgeGroupKey = (age) => {
 // ==================== Core Functions ====================
 
 /**
- * Call Python service to get raw probability from the Bayesian Network.
- * Returns: { probability: 0.xxxx, hasMetabolicSyndrome: true/false }
+ * Ask the Bayesian network about a patient. Labs (mg/dL) are optional; send null when missing.
+ * Returns the full model response: { status, hasMetabolicSyndrome, probability, basicProbability,
+ * message, criteria, missingTests, mainFactors, warnings, note }.
+ * Invalid values throw an error with statusCode 400 and the model's `problems` list.
  */
-const predictWithBayesianNetwork = async (evidence) => {
+const predictWithBayesianNetwork = async (patient) => {
     const response = await fetch(`${config.pythonServiceUrl}/predict`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(evidence),
+        body: JSON.stringify(patient),
     });
 
-    if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+
+    if (response.status === 400) {
+        const error = new Error(data.error || 'Invalid values');
+        error.statusCode = 400;
+        error.problems = Array.isArray(data.problems) ? data.problems : [];
+        throw error;
+    }
+
+    if (!response.ok || data.error) {
         throw new Error(`Python service error: ${response.status}`);
     }
 
-    const data = await response.json();
-
-    if (data.error) {
-        throw new Error(data.error);
-    }
-
-    // Python service returns just { probability: 0.xxxx }
-    // We decide the threshold here
-    const probability = data.probability;
-    const hasMetabolicSyndrome = probability > METS_THRESHOLD;
-
-    return { probability, hasMetabolicSyndrome };
+    return data;
 };
 
 /**
@@ -85,7 +86,7 @@ const calculateSeverityScore = (gender, age, sbp, wc, fpg, tg, hdlC) => {
 };
 
 /**
- * Combine Bayesian probability + cMetS_S score into final severity (0 to 0.99).
+ * Combine the network's basic (step 1) probability + cMetS_S score into final severity (0 to 0.99).
  */
 const calculateFinalSeverity = (probability, B) => {
     return Math.min(0.99, Math.max(0, probability + B));
