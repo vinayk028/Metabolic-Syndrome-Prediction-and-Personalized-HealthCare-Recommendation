@@ -46,6 +46,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          # The prediction service imports the model code (src/mets) from this submodule
+          submodules: recursive
 
       - name: Setup Java
         uses: actions/setup-java@v5

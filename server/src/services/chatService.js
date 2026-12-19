@@ -97,6 +97,26 @@ const LLM_PROVIDERS = {
 /**
  * Build user context string from user document
  */
+// How to describe a saved assessment. The model's status decides; a confirmed patient
+// has probability 1.0, which must not be described as "100% probability".
+const describeOutcome = (a) => {
+    switch (a.status) {
+        case 'meets_criteria': return 'Meets the criteria for metabolic syndrome (confirmed by lab results)';
+        case 'does_not_meet_criteria': return 'Does not meet the criteria for metabolic syndrome';
+        case 'higher_risk': return `Higher risk of metabolic syndrome (${(a.probability * 100).toFixed(0)}%), not confirmed: some lab tests are missing`;
+        case 'lower_risk': return `Lower risk of metabolic syndrome (${(a.probability * 100).toFixed(0)}%), not ruled out: some lab tests are missing`;
+        default: return `Estimated probability ${(a.probability * 100).toFixed(1)}% (older assessment, before lab-based criteria)`;
+    }
+};
+
+const shortOutcome = (a) => {
+    switch (a.status) {
+        case 'meets_criteria': return 'confirmed';
+        case 'does_not_meet_criteria': return 'not found';
+        default: return `${(a.probability * 100).toFixed(0)}% risk`;
+    }
+};
+
 const buildUserContext = (user) => {
     if (!user) return 'User is not logged in. They can only ask general questions.';
 
@@ -115,16 +135,18 @@ const buildUserContext = (user) => {
         lines.push('');
         lines.push('LATEST ASSESSMENT:');
         lines.push(`  Date: ${new Date(latest.date).toLocaleDateString()}`);
-        lines.push(`  Probability: ${(latest.probability * 100).toFixed(1)}%`);
-        lines.push(`  Severity: ${latest.severity?.toFixed(2) || 'N/A'}`);
-        lines.push(`  Risk Level: ${latest.riskLevel || 'N/A'}`);
+        lines.push(`  Result: ${describeOutcome(latest)}`);
+        if (latest.status === 'meets_criteria' && latest.riskLevel) {
+            lines.push(`  Severity: ${latest.riskLevel} (score ${latest.severity?.toFixed(2)})`);
+        }
 
         if (latest.inputParameters) {
             const p = latest.inputParameters;
             lines.push(`  Input: Age=${p.age}, Gender=${p.gender}, SystolicBP=${p.systolicBP}, DiastolicBP=${p.diastolicBP}, Waist=${p.waistCircumference}cm`);
-            if (p.hdlCholesterol) {
-                lines.push(`  Labs: HDL=${p.hdlCholesterol}, Triglyceride=${p.triglyceride}, FPG=${p.fpg}`);
-            }
+            const labs = [['HDL', p.hdlCholesterol], ['Triglyceride', p.triglyceride], ['FPG', p.fpg]]
+                .filter(([, v]) => v !== null && v !== undefined)
+                .map(([k, v]) => `${k}=${v}`);
+            if (labs.length) lines.push(`  Labs (mg/dL): ${labs.join(', ')}`);
         }
 
         // Trend (if multiple assessments)
@@ -132,7 +154,7 @@ const buildUserContext = (user) => {
             const trend = sorted
                 .slice(0, 5)
                 .reverse()
-                .map((a) => `${(a.probability * 100).toFixed(0)}%`)
+                .map((a) => shortOutcome(a))
                 .join(' → ');
             lines.push(`  Trend (oldest→newest): ${trend}`);
         }
@@ -175,14 +197,16 @@ const buildSystemPrompt = async (user) => {
     const userContext = buildUserContext(user);
     const newsContext = await buildNewsContext();
 
-    return `You are MetS Health Assistant — a friendly, knowledgeable assistant for the MetS Health web application that predicts Metabolic Syndrome risk and provides personalized health recommendations.
+    return `You are Vita, the health assistant of the MetS Health app — a friendly, knowledgeable assistant for the MetS Health web application that predicts Metabolic Syndrome risk and provides personalized health recommendations.
 
 ABOUT THE APP:
-- Predicts Metabolic Syndrome (MetS) risk using a Bayesian Network ML model optimized with Genetic Algorithms
+- Screens for Metabolic Syndrome (MetS) with a criteria-based Bayesian network over the five markers
 - MetS is a cluster of conditions: high blood pressure, high blood sugar, excess body fat, abnormal cholesterol
-- Assessment flow: Basic Info (age, gender, BP, waist, medical history) → Additional Labs (HDL, triglyceride, FPG) if at risk → Results & Recommendations
-- Severity scoring uses clinical cMetS_S formula with gender & age-specific coefficients
-- Risk levels: Low (0-0.30), Medium (0.31-0.60), High (0.61-0.99)
+- Criteria used by the model: waist ≥ 90 cm (men) / ≥ 85 cm (women), BP ≥ 130/85, fasting glucose ≥ 110 mg/dL, triglycerides ≥ 150 mg/dL, HDL < 40 mg/dL; 3 or more met = MetS
+- Assessment flow: Basic Info (age, gender, BP, waist, medical history) → Blood tests (fasting glucose, triglycerides, HDL) → Results & Recommendations
+- Possible results: "confirmed" (meets the criteria), "not found" (does not meet them), or a higher / lower risk percentage while lab tests are missing. Without labs MetS can never be ruled out
+- Severity (Low / Medium / High) is only given once MetS is confirmed with all three lab results, using the cMetS_S formula with gender & age-specific coefficients
+- This is a screening aid, not a diagnosis
 - App pages: Home, About, Assessment (/assessment), Dashboard (/dashboard - assessment history), Resources (/resources - health news), Profile (/profile)
 
 CURRENT USER:

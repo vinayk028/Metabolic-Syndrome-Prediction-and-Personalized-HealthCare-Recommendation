@@ -13,14 +13,16 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy prediction service
 COPY server/src/services/prediction/prediction_service.py ./prediction_service.py
 
-# Copy PredictionModel submodule
-COPY PredictionModel ./PredictionModel
+# Copy only what the model needs from the PredictionModel submodule
+# (keeps the dataset and notebooks out of the image)
+COPY PredictionModel/src/mets ./PredictionModel/src/mets
+COPY PredictionModel/models ./PredictionModel/models
 
 # Flush print() output immediately so startup messages appear in container logs
 ENV PYTHONUNBUFFERED=1
 
-# Model location inside container
-ENV MODEL_PATH=/app/PredictionModel/src/Bayesian_Model/Bayesian_Prediction_Model.pkl
+# Model repository inside container
+ENV MODEL_REPO=/app/PredictionModel
 
 EXPOSE 5001
 

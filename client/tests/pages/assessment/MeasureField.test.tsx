@@ -6,8 +6,16 @@ import { renderWithProviders } from '../../utils/render';
 import MeasureField from '@/pages/assessment/MeasureField';
 
 /** Controlled wrapper, as the assessment page uses it. */
-const Harness = ({ initial = 90, onValue }: { initial?: number; onValue?: (v: number) => void }) => {
-  const [value, setValue] = useState(initial);
+const Harness = ({
+  initial = 90,
+  decimals = false,
+  onValue,
+}: {
+  initial?: number | null;
+  decimals?: boolean;
+  onValue?: (v: number | null) => void;
+}) => {
+  const [value, setValue] = useState<number | null>(initial);
   return (
     <MeasureField
       factor="waist"
@@ -15,6 +23,7 @@ const Harness = ({ initial = 90, onValue }: { initial?: number; onValue?: (v: nu
       unit="cm"
       min={40}
       max={200}
+      decimals={decimals}
       value={value}
       onChange={(v) => {
         setValue(v);
@@ -24,44 +33,56 @@ const Harness = ({ initial = 90, onValue }: { initial?: number; onValue?: (v: nu
   );
 };
 
-const input = () => screen.getByLabelText('Waist circumference') as HTMLInputElement;
+const input = () => screen.getByLabelText(/Waist circumference/) as HTMLInputElement;
 
 describe('MeasureField', () => {
   it('labels the input and shows the accepted range', () => {
     renderWithProviders(<Harness />);
-    expect(input()).toHaveValue(90);
+    expect(input()).toHaveValue('90');
     expect(screen.getByText('Value range: 40–200 cm')).toBeInTheDocument();
   });
 
-  it('blocks keys that would allow decimals, signs or exponents', async () => {
-    renderWithProviders(<Harness initial={NaN} />);
+  it('starts empty when the value is null', () => {
+    renderWithProviders(<Harness initial={null} />);
+    expect(input()).toHaveValue('');
+  });
+
+  it('blocks signs, exponents and (by default) decimals', async () => {
+    renderWithProviders(<Harness initial={null} />);
     await userEvent.type(input(), '-1.5e');
-    expect(input()).toHaveValue(15);
+    expect(input()).toHaveValue('15');
+  });
+
+  it('accepts one decimal place when allowed', async () => {
+    const onValue = vi.fn();
+    renderWithProviders(<Harness initial={null} decimals onValue={onValue} />);
+    await userEvent.type(input(), '94.55');
+    expect(input()).toHaveValue('94.5');
+    expect(onValue).toHaveBeenLastCalledWith(94.5);
   });
 
   it('caps the number of digits to the maximum’s length', () => {
-    renderWithProviders(<Harness initial={NaN} />);
+    renderWithProviders(<Harness initial={null} />);
     fireEvent.change(input(), { target: { value: '12345' } });
-    expect(input()).toHaveValue(123);
+    expect(input()).toHaveValue('123');
   });
 
-  it('clamps out-of-range values when the field loses focus', () => {
+  it('never moves an out-of-range value: it shows an error instead', () => {
     const onValue = vi.fn();
-    renderWithProviders(<Harness initial={NaN} onValue={onValue} />);
-    fireEvent.change(input(), { target: { value: '999' } });
-    fireEvent.blur(input());
-    expect(input()).toHaveValue(200);
-
+    renderWithProviders(<Harness initial={null} onValue={onValue} />);
     fireEvent.change(input(), { target: { value: '5' } });
     fireEvent.blur(input());
-    expect(input()).toHaveValue(40);
-    expect(onValue).toHaveBeenLastCalledWith(40);
+    expect(input()).toHaveValue('5');
+    expect(onValue).toHaveBeenLastCalledWith(5);
+    expect(input()).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText(/Enter a value between 40 and 200 cm/)).toBeInTheDocument();
   });
 
-  it('leaves an empty field empty on blur', () => {
-    renderWithProviders(<Harness />);
+  it('reports an emptied field as null', () => {
+    const onValue = vi.fn();
+    renderWithProviders(<Harness onValue={onValue} />);
     fireEvent.change(input(), { target: { value: '' } });
-    fireEvent.blur(input());
-    expect(input()).toHaveValue(null);
+    expect(input()).toHaveValue('');
+    expect(onValue).toHaveBeenLastCalledWith(null);
   });
 });

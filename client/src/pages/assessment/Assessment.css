@@ -292,11 +292,23 @@
   color: var(--vb-text-muted);
 }
 
+.as-segment .MuiToggleButton-root:hover {
+  color: var(--vb-text);
+  background: color-mix(in srgb, var(--vb-primary) 8%, transparent);
+}
+
+/* Selected option: solid brand colour. primary-main + its contrast text are
+   AA in both schemes (light: teal-700 / white, dark: teal-400 / slate-950). */
 .as-segment .MuiToggleButton-root.Mui-selected,
 .as-segment .MuiToggleButton-root.Mui-selected:hover {
-  color: var(--vb-text);
-  background: var(--vb-paper);
+  color: var(--mui-palette-primary-contrastText);
+  background: var(--vb-primary);
   box-shadow: var(--vb-shadow-sm);
+}
+
+.as-segment .MuiToggleButton-root.Mui-focusVisible {
+  outline: 2px solid var(--vb-primary);
+  outline-offset: 2px;
 }
 
 /* Diagnosis toggles: the whole tile is the hit area */
@@ -616,4 +628,196 @@
   padding: 1.5rem;
   text-align: center;
   color: var(--vb-text-muted);
+}
+
+/* ── Criteria-model additions ─────────────────────────────────────────── */
+
+/* Validation problems returned by the model */
+.as-problems {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}
+
+/* Diagnosis yes / no question */
+.as-toggle--question {
+  cursor: default;
+  flex-wrap: wrap;
+}
+
+.as-segment--compact.MuiToggleButtonGroup-root {
+  padding: 3px;
+  gap: 3px;
+}
+
+.as-segment--compact .MuiToggleButton-root {
+  min-height: 36px;
+  min-width: 3.5rem;
+  font-size: 0.875rem;
+}
+
+/* "Values are real" confirmation */
+.as-confirm.MuiFormControlLabel-root {
+  display: flex;
+  align-items: flex-start;
+  margin: clamp(1.25rem, 1rem + 1vw, 1.75rem) 0 0;
+  padding: 0.75rem 1rem 0.75rem 0.5rem;
+  border-radius: var(--vb-radius-md);
+  background: var(--vb-surface-sunken);
+}
+
+.as-confirm .MuiFormControlLabel-label {
+  padding-top: 0.55rem;
+  font-weight: 600;
+  color: var(--vb-text);
+}
+
+.as-measure__optional {
+  font-weight: 500;
+  color: var(--vb-text-muted);
+}
+
+.as-labdate {
+  margin-top: 1.25rem;
+}
+
+.as-labdate .as-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Definite result (confirmed / not found) in place of the gauge */
+.as-verdict {
+  --v: var(--vb-risk-low);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1.25rem 0 0.5rem;
+}
+
+.as-verdict.is-high {
+  --v: var(--vb-risk-high);
+}
+
+.as-verdict__icon {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  color: var(--v);
+  background: color-mix(in srgb, var(--v) 12%, var(--vb-paper));
+}
+
+.as-verdict__icon .MuiSvgIcon-root {
+  font-size: 2.25rem;
+}
+
+.as-verdict__label {
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vb-text-muted);
+}
+
+.as-verdict__value {
+  font-family: var(--vb-font-display);
+  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+  color: var(--v);
+}
+
+.as-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 28rem;
+  margin-top: 1rem;
+  font-size: 0.9375rem;
+  color: var(--vb-text-muted);
+}
+
+.as-warning.MuiAlert-root {
+  width: 100%;
+  max-width: 28rem;
+  margin-top: 1rem;
+  text-align: left;
+}
+
+.as-disclaimer {
+  max-width: 28rem;
+  margin-top: 1.25rem;
+  font-size: 0.8125rem;
+  font-style: italic;
+  color: var(--vb-text-muted);
+}
+
+.as-verdict__criteria {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--vb-text-muted);
+}
+
+.as-score__count {
+  font-family: var(--vb-font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--vb-text);
+}
+
+.as-score__count small {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--vb-text-muted);
+}
+
+/* Main factors behind an uncertain result */
+.as-factors {
+  width: 100%;
+  max-width: 28rem;
+  margin-top: 1.25rem;
+  font-size: 0.9375rem;
+  color: var(--vb-text);
+}
+
+.as-factors ul {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.as-factors li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--vb-radius-sm);
+  background: var(--vb-surface-sunken);
+}
+
+.as-factors li + li {
+  margin-top: 0.35rem;
+}
+
+.as-factors__name {
+  font-weight: 600;
+}
+
+.as-factors__effect {
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.as-factors li.is-up .as-factors__effect {
+  color: var(--vb-risk-high);
+}
+
+.as-factors li.is-down .as-factors__effect {
+  color: var(--vb-risk-low);
 }

@@ -11,19 +11,20 @@
  */
 import { Suspense, useEffect, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Box, CircularProgress, Container } from '@mui/material';
+import { Box, Container } from '@mui/material';
+import { PulseLoader } from '../ui';
 import { motion } from 'framer-motion';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import ChatAssistant from '../chat/ChatAssistant';
-import { FULL_BLEED_ROUTES, pageTitle } from './navConfig';
+import { FULL_BLEED_ROUTES, NO_CHAT_ROUTES, pageTitle } from './navConfig';
 import { preloadPage } from '../../pages/lazyPages';
 import './Layout.css';
 
 /** Shown only while a page's code is still downloading (spinner fades in late, so fast loads never flash it). */
 const PageLoading = () => (
-  <div className="vb-page-loading" role="status" aria-label="Loading page">
-    <CircularProgress size={28} />
+  <div className="vb-page-loading">
+    <PulseLoader label="Loading page…" />
   </div>
 );
 
@@ -97,7 +98,7 @@ const Layout = ({ children }: LayoutProps) => {
       </Box>
 
       <Footer />
-      <ChatAssistant />
+      {!NO_CHAT_ROUTES.includes(pathname) && <ChatAssistant />}
     </Box>
   );
 };

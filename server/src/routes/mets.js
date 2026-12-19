@@ -2,8 +2,8 @@
  * Metabolic Syndrome Routes
  * 
  * Flow:
- *   POST /predict          → Bayesian Network probability + hasMetabolicSyndrome (yes/no)
- *   POST /severity         → cMetS_S severity score + Low/Medium/High classification
+ *   POST /predict          → Bayesian network status (meets / does not meet criteria, higher / lower risk)
+ *   POST /severity         → Low/Medium/High, only once MetS is confirmed with all three labs
  *   POST /recommendations  → diet, exercise, yoga recommendations
  *   POST /report           → downloadable health report
  */

@@ -71,7 +71,7 @@ describe('401 handling', () => {
 });
 
 describe('requests', () => {
-  it('posts the prediction inputs as JSON', async () => {
+  it('posts the prediction inputs as JSON, with missing labs as null', async () => {
     const info: PatientInfo = {
       age: 45,
       gender: 'Women',
@@ -81,31 +81,26 @@ describe('requests', () => {
       systolicBP: 132,
       diastolicBP: 86,
       waistCircumference: 92,
+      valuesConfirmed: true,
     };
     await expect(api.predictMetabolicSyndrome(info)).resolves.toEqual({ ok: true });
     const c = lastCall();
     expect(c.method).toBe('post');
     expect(c.url).toBe('/mets/predict');
     expect(c.headers['Content-Type']).toBe('application/json');
-    expect(JSON.parse(c.data)).toEqual(info);
+    expect(JSON.parse(c.data)).toEqual({ ...info, fpg: null, triglyceride: null, hdlCholesterol: null, labDate: null });
   });
 
-  it('sends only the fields the severity step needs', async () => {
-    await api.calculateSeverity(
-      { age: 45, gender: 'Men', fattyLiver: true, hypertension: false, diabetes: false, systolicBP: 140, diastolicBP: 90, waistCircumference: 104 },
-      { fpg: 110, triglyceride: 180, hdlCholesterol: 38 },
-      0.82,
-    );
-    expect(JSON.parse(lastCall().data)).toEqual({
-      gender: 'Men',
-      age: 45,
-      systolicBP: 140,
-      waistCircumference: 104,
-      fpg: 110,
-      triglyceride: 180,
-      hdlCholesterol: 38,
-      probability: 0.82,
-    });
+  it('sends the patient and labs for severity, never a probability', async () => {
+    const info: PatientInfo = {
+      age: 45, gender: 'Men', fattyLiver: true, hypertension: false, diabetes: false,
+      systolicBP: 140, diastolicBP: 90, waistCircumference: 104, valuesConfirmed: true,
+    };
+    await api.calculateSeverity(info, { fpg: 110, triglyceride: 180, hdlCholesterol: 38, labDate: '2026-12-01' });
+    const body = JSON.parse(lastCall().data);
+    expect(lastCall().url).toBe('/mets/severity');
+    expect(body).toEqual({ ...info, fpg: 110, triglyceride: 180, hdlCholesterol: 38, labDate: '2026-12-01' });
+    expect(body).not.toHaveProperty('probability');
   });
 
   it('asks for news with limit and skip', async () => {

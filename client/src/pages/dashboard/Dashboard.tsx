@@ -61,7 +61,40 @@ const daysAgo = (d: string) => {
   return `${days} days ago`;
 };
 
-const levelOf = (a: AssessmentHistoryItem): RiskKey => toRiskKey(a.riskLevel) ?? 'low';
+/**
+ * Severity level, or null when there is none. Since the criteria-based model, severity only
+ * exists once MetS is confirmed. Older records (no status) keep the severity they were saved with.
+ */
+const levelOf = (a: AssessmentHistoryItem): RiskKey | null =>
+  !a.status || a.status === 'meets_criteria' ? toRiskKey(a.riskLevel) : null;
+
+/** "Metabolic syndrome" line: the model's status, never a percentage beside "confirmed". */
+const outcomeOf = (a: AssessmentHistoryItem): { label: string; short: string; level: RiskKey } => {
+  switch (a.status) {
+    case 'meets_criteria':
+      return { label: 'Confirmed', short: 'Confirmed', level: 'high' };
+    case 'does_not_meet_criteria':
+      return { label: 'Not found', short: 'Not found', level: 'low' };
+    case 'higher_risk':
+      return { label: `Higher risk · ${pct(a.probability)}`, short: pct(a.probability), level: 'high' };
+    case 'lower_risk':
+      return { label: `Lower risk · ${pct(a.probability)}`, short: pct(a.probability), level: 'low' };
+    default: // saved before the criteria-based model
+      return { label: `${pct(a.probability)} chance`, short: pct(a.probability), level: toRiskKey(a.riskLevel) ?? 'low' };
+  }
+};
+
+/** "3/5 criteria met" (+ "2 not tested"), or null for assessments saved before criteria were stored. */
+const criteriaOf = (a: AssessmentHistoryItem): { met: number; unknown: number; text: string } | null => {
+  const states = a.criteria ? Object.values(a.criteria) : [];
+  if (!states.length) return null;
+  const met = states.filter((v) => v === 'met').length;
+  const unknown = states.filter((v) => v === 'unknown').length;
+  return { met, unknown, text: `${met}/5 criteria met${unknown ? ` · ${unknown} not tested` : ''}` };
+};
+
+/** Dot colour: severity when there is one, otherwise the outcome. */
+const dotLevelOf = (a: AssessmentHistoryItem): RiskKey => levelOf(a) ?? outcomeOf(a).level;
 
 /* ── Pieces ─────────────────────────────────────────────────────────────── */
 
@@ -137,6 +170,9 @@ interface TrendPoint {
   full: string;
   probability: number;
   level: RiskKey;
+  outcome: string;
+  severity: RiskKey | null;
+  criteria: string | null;
 }
 
 /** Recharts injects active/payload into the content element. */
@@ -146,8 +182,9 @@ const TrendTooltip = ({ active, payload }: { active?: boolean; payload?: { paylo
   return (
     <div className="db-tip">
       <span className="db-tip__date">{p.full}</span>
-      <span className="db-tip__value">{p.probability}%</span>
-      <RiskBadge level={p.level} label={`${LEVEL_LABEL[p.level]} severity`} size="small" />
+      <span className="db-tip__value">{p.outcome}</span>
+      {p.criteria && <span className="db-tip__criteria">{p.criteria}</span>}
+      {p.severity && <RiskBadge level={p.severity} label={`${LEVEL_LABEL[p.severity]} severity`} size="small" />}
     </div>
   );
 };
@@ -245,14 +282,20 @@ const Dashboard = () => {
         date: fmtShort(a.date),
         full: fmtLong(a.date),
         probability: +(a.probability * 100).toFixed(1),
-        level: levelOf(a),
+        level: dotLevelOf(a),
+        outcome: outcomeOf(a).label,
+        severity: levelOf(a),
+        criteria: criteriaOf(a)?.text ?? null,
       })),
     [sorted],
   );
 
   const levelCounts = useMemo(() => {
     const c: Record<RiskKey, number> = { low: 0, medium: 0, high: 0 };
-    sorted.forEach((a) => c[levelOf(a)]++);
+    sorted.forEach((a) => {
+      const level = levelOf(a);
+      if (level) c[level]++;
+    });
     return c;
   }, [sorted]);
 
@@ -260,7 +303,7 @@ const Dashboard = () => {
     const p = latest?.inputParameters;
     if (!p) return [];
     return buildMarkerRows({
-      gender: p.gender,
+      gender: p.gender ?? 'Men',
       systolicBP: p.systolicBP,
       diastolicBP: p.diastolicBP,
       waistCircumference: p.waistCircumference,
@@ -287,6 +330,7 @@ const Dashboard = () => {
 
   const latestLevel = latest ? levelOf(latest) : null;
   const prevLevel = previous ? levelOf(previous) : null;
+  const severityTotal = levelCounts.low + levelCounts.medium + levelCounts.high;
   const levelChange =
     latestLevel && prevLevel
       ? latestLevel === prevLevel
@@ -403,15 +447,27 @@ const Dashboard = () => {
           <ul className="db-kpis" aria-label="Summary">
             <Kpi
               icon={<MonitorHeartRoundedIcon />}
-              label="Chance of MetS"
-              value={pct(latest.probability)}
-              caption={previous ? <Delta value={latest.probability - previous.probability} /> : 'Your first result'}
+              label="Metabolic syndrome"
+              value={<RiskBadge level={outcomeOf(latest).level} label={outcomeOf(latest).label} />}
+              caption={
+                criteriaOf(latest) ? (
+                  criteriaOf(latest)!.text
+                ) : previous ? (
+                  latest.status === 'higher_risk' || latest.status === 'lower_risk' ? (
+                    <Delta value={latest.probability - previous.probability} />
+                  ) : (
+                    `Last time: ${outcomeOf(previous).label}`
+                  )
+                ) : (
+                  'Your first result'
+                )
+              }
             />
             <Kpi
               icon={<SignalCellularAltRoundedIcon />}
               label="Severity"
-              value={<RiskBadge level={latestLevel} label={LEVEL_LABEL[latestLevel!]} />}
-              caption={levelChange}
+              value={latestLevel ? <RiskBadge level={latestLevel} label={LEVEL_LABEL[latestLevel]} /> : '—'}
+              caption={latestLevel ? levelChange : 'Only once metabolic syndrome is confirmed with all 3 blood tests'}
             />
             <Kpi
               icon={<HistoryRoundedIcon />}
@@ -435,7 +491,7 @@ const Dashboard = () => {
               icon={<ShowChartRoundedIcon />}
               meta={sorted.length > 1 ? `Across your last ${sorted.length} assessments` : 'Take another assessment to see your trend'}
             >
-              <div className="db-chart" role="img" aria-label={`Trend: ${trendData.map((d) => `${d.date} ${d.probability}%`).join(', ')}`}>
+              <div className="db-chart" role="img" aria-label={`Trend: ${trendData.map((d) => `${d.date} ${d.outcome}`).join(', ')}`}>
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={trendData} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
                     <defs>
@@ -495,11 +551,20 @@ const Dashboard = () => {
               </ul>
             </Card>
 
-            <Card id="db-mix" title="Severity mix" icon={<SignalCellularAltRoundedIcon />} meta={`Across ${sorted.length} assessment${sorted.length > 1 ? 's' : ''}`}>
+            <Card
+              id="db-mix"
+              title="Severity mix"
+              icon={<SignalCellularAltRoundedIcon />}
+              meta={
+                severityTotal
+                  ? `Across ${severityTotal} assessment${severityTotal > 1 ? 's' : ''} with a severity`
+                  : 'Severity is only given once metabolic syndrome is confirmed'
+              }
+            >
               <ul className="db-mix">
                 {LEVEL_ORDER.map((k) => {
                   const n = levelCounts[k];
-                  const share = sorted.length ? (n / sorted.length) * 100 : 0;
+                  const share = severityTotal ? (n / severityTotal) * 100 : 0;
                   return (
                     <li key={k} className="db-mix__row">
                       <div className="db-mix__top">
@@ -698,20 +763,29 @@ const Dashboard = () => {
             <ol className="db-history">
               {[...sorted].reverse().map((a, i) => {
                 const level = levelOf(a);
+                const outcome = outcomeOf(a);
+                const uncertain = !a.status || a.status === 'higher_risk' || a.status === 'lower_risk';
                 return (
                   <li key={a._id || i} className="db-history__row">
-                    <span className="db-history__dot" style={{ background: riskColors[level].main }} aria-hidden />
+                    <span className="db-history__dot" style={{ background: riskColors[dotLevelOf(a)].main }} aria-hidden />
                     <div className="db-history__when">
                       <span className="db-history__date">{fmtLong(a.date)}</span>
                       {i === 0 && <span className="db-history__tag">Latest</span>}
+                      {criteriaOf(a) && <span className="db-history__criteria">{criteriaOf(a)!.text}</span>}
                     </div>
                     <div className="db-history__prob">
-                      <span className="db-history__pct">{pct(a.probability)}</span>
-                      <span className="db-history__bar" aria-hidden>
-                        <span style={{ width: `${Math.min(100, a.probability * 100)}%` }} />
-                      </span>
+                      <span className="db-history__pct">{outcome.short}</span>
+                      {uncertain && (
+                        <span className="db-history__bar" aria-hidden>
+                          <span style={{ width: `${Math.min(100, a.probability * 100)}%` }} />
+                        </span>
+                      )}
                     </div>
-                    <RiskBadge level={level} label={`${LEVEL_LABEL[level]} severity`} size="small" />
+                    {level ? (
+                      <RiskBadge level={level} label={`${LEVEL_LABEL[level]} severity`} size="small" />
+                    ) : (
+                      <RiskBadge level={outcome.level} label={a.status === 'does_not_meet_criteria' ? 'MetS not found' : a.status === 'meets_criteria' ? 'MetS confirmed' : 'Not confirmed'} size="small" />
+                    )}
                   </li>
                 );
               })}

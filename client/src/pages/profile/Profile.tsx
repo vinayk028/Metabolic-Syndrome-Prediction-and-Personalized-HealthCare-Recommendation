@@ -10,7 +10,6 @@ import axios from 'axios';
 import {
   Alert,
   Button,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -35,7 +34,7 @@ import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded';
 import { useAuthStore } from '../../stores';
 import { updateProfile, updatePassword, deleteAccount } from '../../services/api';
 import type { UpdateProfileData } from '../../types/types';
-import { LabeledField, PasswordField, PulseLoader } from '../../components/ui';
+import { ButtonPulse, LabeledField, PasswordField, PulseLoader } from '../../components/ui';
 import './Profile.css';
 
 
@@ -362,7 +361,7 @@ const Profile = () => {
                   disabled={loading}
                   startIcon={loading ? undefined : <CheckRoundedIcon />}
                 >
-                  {loading ? <CircularProgress size={22} color="inherit" /> : 'Save changes'}
+                  {loading ? <ButtonPulse label="Saving…" /> : 'Save changes'}
                 </Button>
               </div>
             </form>
@@ -413,7 +412,7 @@ const Profile = () => {
             </div>
             <div className="pf-actions">
               <Button type="submit" variant="gradient" size="large" disabled={loading} startIcon={loading ? undefined : <CheckRoundedIcon />}>
-                {loading ? <CircularProgress size={22} color="inherit" /> : 'Update password'}
+                {loading ? <ButtonPulse label="Updating password…" /> : 'Update password'}
               </Button>
             </div>
           </form>
@@ -454,7 +453,7 @@ const Profile = () => {
             Keep my account
           </Button>
           <Button onClick={handleDeleteAccount} color="error" variant="contained" disabled={loading}>
-            {loading ? <CircularProgress size={20} color="inherit" /> : 'Delete account'}
+            {loading ? <ButtonPulse label="Deleting account…" /> : 'Delete account'}
           </Button>
         </DialogActions>
       </Dialog>

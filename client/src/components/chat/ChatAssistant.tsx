@@ -149,7 +149,7 @@ const ChatAssistant = () => {
                     elevation={0}
                     id="vb-chat-panel"
                     role="dialog"
-                    aria-label="MetS Health Assistant"
+                    aria-label="Vita, your health assistant"
                 >
                     {/* Header */}
                     <Box className="chat-header">
@@ -159,12 +159,12 @@ const ChatAssistant = () => {
                             </Avatar>
                             <Box className="chat-header-text">
                                 <Typography variant="subtitle2" component="h2">
-                                    MetS Health Assistant
+                                    Vita
                                 </Typography>
                                 <Box className="chat-header-status">
                                     <span className="chat-status-dot" />
                                     <Typography variant="caption" component="span">
-                                        Online — Ready to help
+                                        Health assistant · Online
                                     </Typography>
                                 </Box>
                             </Box>
@@ -254,16 +254,22 @@ const ChatAssistant = () => {
 
             {/* ===== FAB Button ===== */}
             <Fab
-                className={`chat-fab ${isOpen ? 'chat-fab-open' : ''}`}
+                variant={isOpen ? 'circular' : 'extended'}
+                className={`chat-fab ${isOpen ? 'chat-fab-open' : 'chat-fab-extended'}`}
                 onClick={toggleChat}
-                aria-label={isOpen ? 'Close chat assistant' : 'Open chat assistant'}
+                aria-label={isOpen ? 'Close Vita, the health assistant' : 'Ask Vita, the health assistant'}
                 aria-expanded={isOpen}
                 aria-controls={isOpen ? 'vb-chat-panel' : undefined}
             >
                 {isOpen ? (
                     <CloseIcon className="chat-fab-icon" />
                 ) : (
-                    <ChatIcon className="chat-fab-icon" />
+                    <>
+                        <ChatIcon className="chat-fab-icon" />
+                        <span className="chat-fab-label" aria-hidden>
+                            Ask Vita
+                        </span>
+                    </>
                 )}
             </Fab>
         </>

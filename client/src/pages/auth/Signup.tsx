@@ -6,14 +6,14 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Alert, Button, CircularProgress } from '@mui/material';
+import { Alert, Button } from '@mui/material';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import { useAuthStore } from '../../stores';
 import { signup as signupApi } from '../../services/api';
-import { LabeledField, PasswordField } from '../../components/ui';
+import { ButtonPulse, LabeledField, PasswordField } from '../../components/ui';
 import AuthShell from './AuthShell';
 
 const Signup = () => {
@@ -186,7 +186,7 @@ const Signup = () => {
           endIcon={loading ? undefined : <ArrowForwardRoundedIcon />}
           className="au-submit"
         >
-          {loading ? <CircularProgress size={22} color="inherit" /> : 'Create account'}
+          {loading ? <ButtonPulse label="Creating your account…" /> : 'Create account'}
         </Button>
 
         <p className="au-fine">

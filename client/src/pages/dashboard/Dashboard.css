@@ -892,3 +892,16 @@
 .db-chart .recharts-active-dot circle {
   stroke: var(--vb-paper);
 }
+
+/* Criteria count (assessments saved with the criteria-based model) */
+.db-tip__criteria {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--vb-text-muted);
+}
+
+.db-history__criteria {
+  flex-basis: 100%;
+  font-size: 0.8125rem;
+  color: var(--vb-text-muted);
+}

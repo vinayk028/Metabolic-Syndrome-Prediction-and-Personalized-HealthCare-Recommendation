@@ -5,9 +5,12 @@
  * dashboard ring, recommendation tags) reads label / icon / colour from here so
  * the five factors look identical everywhere.
  *
- * Thresholds follow the 2009 Joint Interim Statement ("harmonized" criteria),
- * using ATP III waist cut-offs. They are for display/education only — the
- * prediction itself comes from the backend model.
+ * Thresholds match the prediction model's criteria (PredictionModel config:
+ * waist ≥ 90 / 85 cm, BP ≥ 130/85, glucose ≥ 110 mg/dL, TG ≥ 150 mg/dL,
+ * HDL < 40 mg/dL for both genders), so the page never contradicts the result.
+ * The model also counts a past hypertension or diabetes diagnosis as that
+ * criterion met; pass the model's `criteria` to buildMarkerRows for that.
+ * Change these only together with the model.
  */
 import type { SvgIconComponent } from '@mui/icons-material';
 import StraightenRoundedIcon from '@mui/icons-material/StraightenRounded';
@@ -37,7 +40,7 @@ export const FACTORS: Record<FactorKey, FactorMeta> = {
     label: 'Waist circumference',
     shortLabel: 'Waist',
     unit: 'cm',
-    threshold: '≥ 102 cm (men) · ≥ 88 cm (women)',
+    threshold: '≥ 90 cm (men) · ≥ 85 cm (women)',
     description: 'Abdominal fat is the strongest visible marker of insulin resistance.',
     icon: StraightenRoundedIcon,
     color: factorColors.waist.main,
@@ -57,7 +60,7 @@ export const FACTORS: Record<FactorKey, FactorMeta> = {
     label: 'Fasting glucose',
     shortLabel: 'Glucose',
     unit: 'mg/dL',
-    threshold: '≥ 100 mg/dL',
+    threshold: '≥ 110 mg/dL',
     description: 'High fasting sugar is an early signal on the path to type 2 diabetes.',
     icon: BloodtypeRoundedIcon,
     color: factorColors.glucose.main,
@@ -77,7 +80,7 @@ export const FACTORS: Record<FactorKey, FactorMeta> = {
     label: 'HDL cholesterol',
     shortLabel: 'HDL',
     unit: 'mg/dL',
-    threshold: '< 40 mg/dL (men) · < 50 mg/dL (women)',
+    threshold: '< 40 mg/dL',
     description: '"Good" cholesterol that protects arteries — low levels raise risk.',
     icon: ShieldRoundedIcon,
     color: factorColors.hdl.main,
@@ -85,6 +88,11 @@ export const FACTORS: Record<FactorKey, FactorMeta> = {
 };
 
 export type FactorStatus = 'normal' | 'borderline' | 'elevated';
+
+/** Model cut-offs (see header). */
+export const WAIST_CUT = { Men: 90, Women: 85 } as const;
+export const GLUCOSE_CUT = 110;
+export const HDL_CUT = 40;
 
 type Gender = 'Men' | 'Women' | string;
 
@@ -96,8 +104,8 @@ export function getFactorStatus(key: FactorKey, value: number, gender: Gender = 
   const isWoman = gender === 'Women';
   switch (key) {
     case 'waist': {
-      const cut = isWoman ? 88 : 102;
-      return value >= cut ? 'elevated' : value >= cut - 8 ? 'borderline' : 'normal';
+      const cut = isWoman ? WAIST_CUT.Women : WAIST_CUT.Men;
+      return value >= cut ? 'elevated' : value >= cut - 5 ? 'borderline' : 'normal';
     }
     case 'bloodPressure': {
       const dia = secondary ?? 0;
@@ -106,13 +114,11 @@ export function getFactorStatus(key: FactorKey, value: number, gender: Gender = 
       return 'normal';
     }
     case 'glucose':
-      return value >= 100 ? 'elevated' : value >= 90 ? 'borderline' : 'normal';
+      return value >= GLUCOSE_CUT ? 'elevated' : value >= 100 ? 'borderline' : 'normal';
     case 'triglycerides':
       return value >= 150 ? 'elevated' : value >= 120 ? 'borderline' : 'normal';
-    case 'hdl': {
-      const cut = isWoman ? 50 : 40;
-      return value < cut ? 'elevated' : value < cut + 10 ? 'borderline' : 'normal';
-    }
+    case 'hdl':
+      return value < HDL_CUT ? 'elevated' : value < HDL_CUT + 10 ? 'borderline' : 'normal';
   }
 }
 

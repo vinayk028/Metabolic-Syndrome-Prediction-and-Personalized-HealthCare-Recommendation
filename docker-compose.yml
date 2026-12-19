@@ -18,7 +18,7 @@ services:
       - "${PREDICTION_PORT:-5001}:5001"
     environment:
       PORT: ${PREDICTION_PORT:-5001}
-      MODEL_PATH: /app/PredictionModel/src/Bayesian_Model/Bayesian_Prediction_Model.pkl
+      MODEL_REPO: /app/PredictionModel
 
     restart: unless-stopped
 

@@ -61,11 +61,45 @@ public class PdfReportService {
 
     private void addResults(Document doc, AssessmentResults results) {
         doc.add(createHeading("ASSESSMENT RESULTS"));
-        doc.add(new Paragraph(String.format("Probability of Metabolic Syndrome: %.1f%%", results.getProbability() * 100)));
+        String status = results.getStatus() == null ? "" : results.getStatus();
+        boolean confirmed = "meets_criteria".equals(status);
 
-        if (results.getSeverity() != null) {
+        doc.add(new Paragraph("Metabolic Syndrome: " + outcomeLabel(status, results.getProbability())).setBold());
+
+        if (results.getCriteria() != null && !results.getCriteria().isEmpty()) {
+            long met = results.getCriteria().values().stream().filter("met"::equals).count();
+            long unknown = results.getCriteria().values().stream().filter("unknown"::equals).count();
+            doc.add(new Paragraph(String.format("Criteria met: %d of 5 (3 needed)%s", met,
+                    unknown > 0 ? String.format(", %d not tested", unknown) : "")));
+        }
+
+        // Severity only exists once metabolic syndrome is confirmed with all three labs.
+        if (confirmed && results.getSeverity() != null && results.getRiskLevel() != null) {
+            doc.add(new Paragraph("Severity: " + results.getRiskLevel()).setBold());
             doc.add(new Paragraph(String.format("Severity Score: %.2f", results.getSeverity())));
-            doc.add(new Paragraph("Risk Level: " + results.getRiskLevel()).setBold());
+        }
+
+        if (results.getMissingTests() != null && !results.getMissingTests().isEmpty()) {
+            doc.add(new Paragraph("Tests still needed: " + String.join(", ", results.getMissingTests())));
+        }
+
+        String note = results.getNote() != null ? results.getNote()
+                : "This is a screening aid and does not replace a doctor's diagnosis.";
+        doc.add(new Paragraph(note).setItalic().setFontSize(9));
+    }
+
+    private String outcomeLabel(String status, double probability) {
+        switch (status) {
+            case "meets_criteria":
+                return "Confirmed";
+            case "does_not_meet_criteria":
+                return "Not found";
+            case "higher_risk":
+                return String.format("Higher risk (%.0f%%), not confirmed", probability * 100);
+            case "lower_risk":
+                return String.format("Lower risk (%.0f%%), but not ruled out", probability * 100);
+            default:
+                return String.format("%.1f%% probability", probability * 100);
         }
     }
 
