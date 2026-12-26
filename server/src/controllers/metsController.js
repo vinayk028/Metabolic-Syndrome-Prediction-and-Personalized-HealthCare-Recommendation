@@ -1,3 +1,4 @@
+const {config} = require('../config/config');
 const metsService = require('../services/metsService');
 const recommendationsService = require('../services/recommendationsService');
 const reportService = require('../services/reportService');
@@ -37,9 +38,12 @@ const severity = async (req, res) => {
     }
 
     const { gender, age, systolicBP, waistCircumference, fpg, triglyceride, hdlCholesterol } = patient;
+
     const score = metsService.calculateSeverityScore(
         gender, Number(age), Number(systolicBP), Number(waistCircumference),
         Number(fpg), Number(triglyceride), Number(hdlCholesterol));
+
+
     const value = metsService.calculateFinalSeverity(result.basicProbability, score);
 
     res.json({ severity: value, riskLevel: metsService.classifySeverity(value) });
@@ -72,4 +76,14 @@ const report = async (req, res) => {
     }
 };
 
-module.exports = { predict, severity, recommendations, report };
+const checkHealth = async (req, res) => {
+    try {
+        const pythonServiceHealth = await metsService.checkPythonServiceHealth();
+        res.json({ status: 'ok', environment: config.nodeEnv, pythonService: pythonServiceHealth });
+    } catch (error) {
+        console.error('Health check failed:', error);
+        res.status(500).json({ status: 'error', message: 'Health check failed', error: error.message });
+    }
+};
+
+module.exports = { predict, severity, recommendations, report, checkHealth };

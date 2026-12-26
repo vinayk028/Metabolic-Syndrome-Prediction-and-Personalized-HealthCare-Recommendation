@@ -70,16 +70,32 @@ const connectDB = async () => {
 // ==================== Validation ====================
 
 const validateConfig = () => {
-    if (config.jwtSecret === 'your-super-secret-jwt-key') {
-        if (!config.isDev) {
+
+    if (config.jwtSecret === 'your-super-secret-jwt-key') 
+    {
+        if (!config.isDev) 
+        {
             // Refuse to start: tokens signed with a public default secret can be forged
             throw new Error('JWT_SECRET must be set in production.');
         }
         console.warn('⚠️  Warning: Using default JWT secret. Set JWT_SECRET in production.');
     }
-    if (!config.guardianApiKey) {
+
+    if (!config.guardianApiKey) 
+    {
         console.warn('⚠️  Warning: GUARDIAN_API_KEY not set. News features will not work.');
     }
+
+    if(!config.llmApiKey) 
+    {
+        console.warn('⚠️  Warning: LLM_API_KEY not set. Chat features will not work.');
+    }
+
+    if(!config.isDev && !process.env.MONGODB_URI)
+    {
+        throw new Error('MONGODB_URI must be set in production.');
+    }
+
 };
 
 module.exports = { config, connectDB, validateConfig };
