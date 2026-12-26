@@ -5,6 +5,7 @@
 const express = require('express');
 const cors = require('cors');
 
+// Server Setup & Configuration   
 const { config, connectDB, validateConfig } = require('./config/config');
 const { notFoundHandler, errorHandler } = require('./middlewares/middleware');
 
@@ -16,6 +17,9 @@ const chatRoutes = require('./routes/chat');
 
 // Controllers
 const { checkHealth } = require('./controllers/metsController');
+
+// Services
+const { loadRecommendations } = require('./services/recommendationsService');
 
 // Jobs
 const { startNewsSyncJob } = require('./jobs/newsSync');
@@ -53,6 +57,9 @@ const startServer = async () => {
     try {
 
         validateConfig();
+
+         // Load recommendations
+        loadRecommendations();
 
         await connectDB();
 

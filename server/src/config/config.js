@@ -58,6 +58,7 @@ const config = {
 
 const connectDB = async () => {
     try {
+        console.log('Connecting to MongoDB...');
         const conn = await mongoose.connect(config.mongoUri);
         console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
         return conn;
@@ -70,6 +71,8 @@ const connectDB = async () => {
 // ==================== Validation ====================
 
 const validateConfig = () => {
+
+    console.log('Validating the server configuration...');
 
     if (config.jwtSecret === 'your-super-secret-jwt-key') 
     {

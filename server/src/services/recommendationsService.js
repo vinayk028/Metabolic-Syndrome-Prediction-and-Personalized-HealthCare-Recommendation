@@ -17,7 +17,7 @@ const loadRecommendations = () => {
         recommendations = JSON.parse(fs.readFileSync(config.recommendationsPath, 'utf8'));
         console.log('✅ Recommendations loaded successfully');
     } catch (error) {
-        console.error('❌ Error loading recommendations:', error.message);
+        throw new Error(`Failed to load recommendations from ${config.recommendationsPath}: ${error.message}`, {cause: error});
     }
 };
 
@@ -52,7 +52,4 @@ const getRecommendations = (gender, riskLevel, age) => {
     return result;
 };
 
-// Load on startup
-loadRecommendations();
-
-module.exports = { getRecommendations };
+module.exports = { getRecommendations, loadRecommendations };
